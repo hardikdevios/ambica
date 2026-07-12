@@ -174,6 +174,147 @@
     });
   }
 
+  /* ---- Awards carousel (auto-rotating, one by one) ---- */
+  (function () {
+    var root = doc.querySelector("[data-awards]");
+    if (!root) return;
+    var track = root.querySelector(".awards-track");
+    var slides = Array.prototype.slice.call(root.querySelectorAll(".award-card"));
+    if (!track || slides.length < 2) return;
+
+    var dotsWrap = root.querySelector(".awards-dots");
+    var prev = root.querySelector(".awards-prev");
+    var next = root.querySelector(".awards-next");
+    var index = 0, timer = null;
+    var DELAY = 4200;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    var dots = slides.map(function (_, i) {
+      var b = doc.createElement("button");
+      b.type = "button";
+      b.className = "awards-dot";
+      b.setAttribute("aria-label", "Show award " + (i + 1) + " of " + slides.length);
+      b.addEventListener("click", function () { go(i); restart(); });
+      dotsWrap.appendChild(b);
+      return b;
+    });
+
+    function go(n) {
+      index = (n + slides.length) % slides.length;
+      track.style.transform = "translateX(" + (-index * 100) + "%)";
+      dots.forEach(function (d, i) { d.classList.toggle("is-active", i === index); });
+      slides.forEach(function (s, i) { s.setAttribute("aria-hidden", i === index ? "false" : "true"); });
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function start() { if (reduce) return; stop(); timer = setInterval(function () { go(index + 1); }, DELAY); }
+    function restart() { start(); }
+
+    if (prev) prev.addEventListener("click", function () { go(index - 1); restart(); });
+    if (next) next.addEventListener("click", function () { go(index + 1); restart(); });
+    root.addEventListener("mouseenter", stop);
+    root.addEventListener("mouseleave", start);
+
+    var x0 = null;
+    root.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    root.addEventListener("touchend", function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) { go(dx < 0 ? index + 1 : index - 1); restart(); }
+      x0 = null;
+    });
+
+    go(0);
+    start();
+  })();
+
+  /* ---- Celebration confetti on the Featured Recognition card ---- */
+  (function () {
+    var card = doc.querySelector(".hero-award");
+    if (!card) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    var canvas = doc.createElement("canvas");
+    canvas.className = "confetti-canvas";
+    doc.body.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    var W, H, dpr;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.width = window.innerWidth * dpr;
+      H = canvas.height = window.innerHeight * dpr;
+    }
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
+
+    var colors = ["#d946ef", "#7c3aed", "#f0abfc", "#9333ea", "#ffd166", "#ffffff", "#c026d3"];
+    var parts = [], running = false;
+
+    function burst() {
+      var r = card.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) return; // off-screen
+      var cx = (r.left + r.width / 2) * dpr;
+      var cy = (r.top + r.height * 0.32) * dpr;
+      var n = window.innerWidth < 640 ? 60 : 100;
+      for (var i = 0; i < n; i++) {
+        var a = Math.random() * Math.PI * 2;
+        var sp = (4 + Math.random() * 9) * dpr;
+        parts.push({
+          x: cx, y: cy,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 6 * dpr,
+          g: 0.18 * dpr,
+          size: (5 + Math.random() * 7) * dpr,
+          color: colors[(Math.random() * colors.length) | 0],
+          rot: Math.random() * Math.PI,
+          vr: (Math.random() - 0.5) * 0.32,
+          life: 1,
+          decay: 0.008 + Math.random() * 0.006,
+          shape: Math.random() < 0.5 ? "rect" : "circle"
+        });
+      }
+      if (!running) { running = true; requestAnimationFrame(loop); }
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, W, H);
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i];
+        p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= 0.99;
+        p.rot += p.vr; p.life -= p.decay;
+        if (p.life <= 0 || p.y > H + 40) { parts.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(p.life, 0);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        if (p.shape === "rect") ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        else { ctx.beginPath(); ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      }
+      if (parts.length) requestAnimationFrame(loop);
+      else { running = false; ctx.clearRect(0, 0, W, H); }
+    }
+
+    // First celebratory blast when the card comes into view
+    var fired = false;
+    function fireOnce() { if (fired) return; fired = true; setTimeout(burst, 450); }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) fireOnce(); });
+      }, { threshold: 0.4 });
+      io.observe(card);
+    } else {
+      fireOnce();
+    }
+
+    // Re-celebrate on hover (throttled) — playful, doesn't block the links
+    var last = 0;
+    card.addEventListener("mouseenter", function () {
+      var now = Date.now();
+      if (now - last > 2500) { last = now; burst(); }
+    });
+  })();
+
   /* ---- Footer year ---- */
   var yr = doc.getElementById("year");
   if (yr) yr.textContent = new Date().getFullYear();
