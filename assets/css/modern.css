@@ -518,16 +518,15 @@ body.nav-open::before {
 .hero-award-link--sub:hover i { transform: translateX(4px); }
 
 /* ---------- Awards & Recognition carousel ---------- */
-#awards .container { max-width: 1320px; }
-.awards-carousel { position: relative; max-width: 1320px; margin: 2.4rem auto 0; width: 100%; }
+.awards-carousel { position: relative; max-width: 940px; margin: 2.4rem auto 0; }
 .awards-viewport { overflow: hidden; border-radius: 20px; box-shadow: var(--shadow); }
 .awards-track { display: flex; transition: transform .6s var(--ease); }
 .award-card {
   flex: 0 0 100%;
   margin: 0;
-  height: 480px;
+  height: 460px;
   display: grid;
-  grid-template-columns: 1.9fr 1fr;
+  grid-template-columns: 1.6fr .8fr;
   align-items: stretch;
   background: var(--white);
   border: 1px solid var(--line);
