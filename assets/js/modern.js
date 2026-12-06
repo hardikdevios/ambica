@@ -5,7 +5,8 @@
   var doc = document;
   var body = doc.body;
 
-  /* ---- Compound growth counters (7% every 30 days from base date) ----
+  /* ---- Growth counters (every 30 days from base date) ----
+   * With data-step: base + step per period. Without: compound 7% per period.
    * Each [data-base] + [data-start] span gets its data-count updated to
    * base × 1.07^(full 30-day periods elapsed since data-start).
    * Runs once at page load before the IntersectionObserver animates it.
@@ -19,7 +20,10 @@
       var now    = Date.now();
       var periods = Math.floor((now - start) / MS_PER_PERIOD);
       if (periods < 0) periods = 0;
-      var current = Math.round(base * Math.pow(RATE, periods));
+      var step   = parseFloat(el.dataset.step);
+      var current = isNaN(step)
+        ? Math.round(base * Math.pow(RATE, periods))   // compound 7%
+        : Math.round(base + step * periods);           // fixed +step per period
       el.dataset.count = current;            // counter animation reads this
       el.textContent   = "0";               // reset display before animation
     });

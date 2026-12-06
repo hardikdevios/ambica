@@ -1,6 +1,6 @@
 # Ambika Associates
 
-> Directly licensed General & Life Insurance advisors and AMFI-registered Mutual Fund Distributor in Ahmedabad, India. Founded in 2008. Google rating: 4.9/5. 9,000+ happy claims.
+> Directly licensed General & Life Insurance advisors and AMFI-registered Mutual Fund Distributor in Ahmedabad, India. Founded in 2008. Google rating: 4.9/5. 8,500+ happy claims.
 
 ## Who We Are
 
@@ -51,7 +51,7 @@ New India Assurance, Oriental Insurance, United India Insurance, Tata AIG, Bajaj
 | Metric | Value |
 |---|---|
 | Founded | 2008 |
-| Happy Claims | 9,000+ (grows at ~7% monthly) |
+| Happy Claims | 8,500+ (grows by 25 every month) |
 | Policies Served | 4,000+ |
 | Happy Families | 3,000+ |
 | Years of Trust | 15+ |
